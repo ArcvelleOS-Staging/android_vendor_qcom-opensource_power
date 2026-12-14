@@ -264,6 +264,10 @@ void LaminarController::setExpensiveRendering(bool expected) {
 }
 
 void LaminarController::interaction(int32_t durationMs) {
+    if (durationMs < 0) {
+        setGpuVote(&gInteractionOwner, 0);
+        return;
+    }
     setGpuVote(&gInteractionOwner, 1, std::max(durationMs, kInteractionGpuLeaseMs));
 }
 
