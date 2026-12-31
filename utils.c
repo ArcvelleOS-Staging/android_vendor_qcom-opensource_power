@@ -256,7 +256,8 @@ int send_perf_hint(int hint_id, const char* pkg_name, int duration, int type)
     if (qcopt_handle && perf_hint) {
         handle = perf_hint(hint_id, pkg_name, duration, type);
         if (handle < 0)
-            ALOGE("Failed to send perf hint for hint_id: %X.", hint_id);
+            ALOGE("Failed to send perf hint for hint_id: %X, result: %d.",
+                  (unsigned int)hint_id, handle);
     }
     return handle;
 }

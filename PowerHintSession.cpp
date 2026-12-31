@@ -193,7 +193,7 @@ bool initTopAppInfo(std::string &topAppName) {
     topAppName = tmp;
     free((char*)tmp);
 
-    if(send_perf_hint(VENDOR_HINT_PICARD_TOP_APP, topAppName.c_str(), 0, 0) == -1) {
+    if(send_perf_hint(VENDOR_HINT_PICARD_TOP_APP, topAppName.c_str(), 0, 0) < 0) {
         return false;
     }
     return send_perf_get_feedback(VENDOR_FEEDBACK_WORKLOAD_TYPE, topAppName.c_str()) == GAME_WORKLOAD_TYPE;
@@ -275,7 +275,7 @@ void PowerHintSessionImpl::hintThreadPipeline() {
         if(*it == 0)
             continue;
 
-        if(send_perf_hint(VENDOR_HINT_PICARD_LOW_LAT, mTopAppName.c_str(), *it, 2) == -1)
+        if(send_perf_hint(VENDOR_HINT_PICARD_LOW_LAT, mTopAppName.c_str(), *it, 2) < 0)
             break;
 
         ++count;
@@ -289,7 +289,7 @@ void PowerHintSessionImpl::hintLowCpuUtil() {
         if(*it == 0)
             continue;
 
-        if(send_perf_hint(VENDOR_HINT_PICARD_HIGH_CPUUTIL, mTopAppName.c_str(), *it, 2) == -1)
+        if(send_perf_hint(VENDOR_HINT_PICARD_HIGH_CPUUTIL, mTopAppName.c_str(), *it, 2) < 0)
             break;
 
         ++count;
