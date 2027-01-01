@@ -10,6 +10,7 @@
 #include <dlfcn.h>
 #include <cmath>
 #include <algorithm>
+#include <atomic>
 #include <android-base/logging.h>
 #include <android/binder_manager.h>
 #include "android/binder_auto_utils.h"
@@ -43,6 +44,7 @@ using aidl::vendor::qti::hardware::display::config::DisplayType;
 
 std::unordered_map<PowerHintSessionImpl*, int32_t> mPowerHintSessions;
 std::mutex mSessionLock;
+static std::atomic<int64_t> sNextSessionId{1};
 
 struct timeval mBoostStartTv;
 unsigned int mBoostCount;
@@ -219,7 +221,8 @@ void initSupportedFps(std::vector<int32_t> &supportedFps) {
     LOG(INFO) << "Supported display refresh rates: " << printValues(supportedFps, static_cast<int>(supportedFps.size()));
 }
 
-PowerHintSessionImpl::PowerHintSessionImpl(int32_t tgid, int32_t uid, const std::vector<int32_t>& threadIds, int64_t durationNanos){
+PowerHintSessionImpl::PowerHintSessionImpl(int32_t tgid, int32_t uid, const std::vector<int32_t>& threadIds, int64_t durationNanos)
+    : mSessionId(sNextSessionId.fetch_add(1, std::memory_order_relaxed)) {
     mUid = uid;
     mTgid = tgid;
     mThreadIds = threadIds;
@@ -535,6 +538,6 @@ ndk::ScopedAStatus PowerHintSessionImpl::setMode(aidl::android::hardware::power:
 }
 
 ndk::ScopedAStatus PowerHintSessionImpl::getSessionConfig(aidl::android::hardware::power::SessionConfig* _aidl_return) {
-    _aidl_return->id = 1;
+    _aidl_return->id = mSessionId;
     return ndk::ScopedAStatus::ok();
 }

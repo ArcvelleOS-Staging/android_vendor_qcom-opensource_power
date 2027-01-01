@@ -50,6 +50,7 @@ public:
     void boostCpu();
     void boostGpu();
 private:
+    const int64_t mSessionId;
     int32_t mUid;
     int32_t mTgid;
     std::vector<int32_t> mThreadIds;
