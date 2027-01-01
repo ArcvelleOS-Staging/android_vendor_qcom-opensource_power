@@ -248,6 +248,7 @@ extern bool setDeviceSpecificBoost(Boost type, int32_t durationMs) __attribute__
          return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
      }
      *_aidl_return = setPowerHintSession(tgid, uid, threadIds, durationNanos);
+     if (!*_aidl_return) return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
      return ndk::ScopedAStatus::ok();
  }
 
@@ -258,9 +259,9 @@ extern bool setDeviceSpecificBoost(Boost type, int32_t durationMs) __attribute__
      if (tag != SessionTag::OTHER && tag != SessionTag::SURFACEFLINGER && tag != SessionTag::HWUI && tag != SessionTag::GAME) {
         return ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
      }
-     auto out = createHintSession(tgid, uid, threadIds, durationNanos, _aidl_return);
-     static_cast<PowerHintSessionImpl*>(_aidl_return->get())->getSessionConfig(config);
-     return out;
+     auto status = createHintSession(tgid, uid, threadIds, durationNanos, _aidl_return);
+     if (!status.isOk()) return status;
+     return (*_aidl_return)->getSessionConfig(config);
  }
 
  ndk::ScopedAStatus Power::getSessionChannel(int32_t, int32_t, ChannelConfig*) {
