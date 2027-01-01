@@ -262,8 +262,18 @@ extern bool setDeviceSpecificBoost(Boost type, int32_t durationMs) __attribute__
          int32_t tgid, int32_t uid, const std::vector<int32_t>& threadIds, int64_t durationNanos,
          SessionTag tag, SessionConfig* config, std::shared_ptr<IPowerHintSession>* _aidl_return)
  {
-     if (tag != SessionTag::OTHER && tag != SessionTag::SURFACEFLINGER && tag != SessionTag::HWUI && tag != SessionTag::GAME) {
-        return ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
+     // An unsupported tag makes HintManagerService fall back to the untagged
+     // API for all later sessions. Accept every tag defined by power V6.
+     switch (tag) {
+         case SessionTag::OTHER:
+         case SessionTag::SURFACEFLINGER:
+         case SessionTag::HWUI:
+         case SessionTag::GAME:
+         case SessionTag::APP:
+         case SessionTag::SYSUI:
+             break;
+         default:
+             return ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
      }
      // Preserve the game workload probe for games and unclassified clients.
      const bool allowPicard = tag == SessionTag::GAME || tag == SessionTag::OTHER;
