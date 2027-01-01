@@ -139,9 +139,12 @@ bool isSessionActive(PowerHintSessionImpl* session) {
     return it != mPowerHintSessions.end() && it->second == 1;
 }
 
-std::shared_ptr<aidl::android::hardware::power::IPowerHintSession> setPowerHintSession(int32_t tgid, int32_t uid, const std::vector<int32_t>& threadIds, int64_t durationNanos){
+std::shared_ptr<aidl::android::hardware::power::IPowerHintSession> setPowerHintSession(
+        int32_t tgid, int32_t uid, const std::vector<int32_t>& threadIds,
+        int64_t durationNanos, bool allowPicard) {
     LOG(INFO) << "setPowerHintSession ";
-    std::shared_ptr<aidl::android::hardware::power::IPowerHintSession> mPowerSession = ndk::SharedRefBase::make<PowerHintSessionImpl>(tgid, uid, threadIds, durationNanos);
+    auto mPowerSession = ndk::SharedRefBase::make<PowerHintSessionImpl>(
+            tgid, uid, threadIds, durationNanos, allowPicard);
 
     if(mPowerSession == nullptr) {
         return nullptr;
@@ -194,6 +197,7 @@ bool initTopAppInfo(std::string &topAppName) {
     }
     topAppName = tmp;
     free((char*)tmp);
+    if (topAppName.empty()) return false;
 
     if(send_perf_hint(VENDOR_HINT_PICARD_TOP_APP, topAppName.c_str(), 0, 0) < 0) {
         return false;
@@ -221,14 +225,17 @@ void initSupportedFps(std::vector<int32_t> &supportedFps) {
     LOG(INFO) << "Supported display refresh rates: " << printValues(supportedFps, static_cast<int>(supportedFps.size()));
 }
 
-PowerHintSessionImpl::PowerHintSessionImpl(int32_t tgid, int32_t uid, const std::vector<int32_t>& threadIds, int64_t durationNanos)
+PowerHintSessionImpl::PowerHintSessionImpl(
+        int32_t tgid, int32_t uid, const std::vector<int32_t>& threadIds,
+        int64_t durationNanos, bool allowPicard)
     : mSessionId(sNextSessionId.fetch_add(1, std::memory_order_relaxed)) {
     mUid = uid;
     mTgid = tgid;
     mThreadIds = threadIds;
 
     mEnableDebug = enableAdpfDebug();
-    mEnableAdpf = initTopAppInfo(mTopAppName);
+    const bool useLaminar = LaminarController::enabled();
+    mEnableAdpf = (!useLaminar || allowPicard) && initTopAppInfo(mTopAppName);
     mMaxBoostCount = getMaxBoostCount();
     mBoostDurationSec = getMaxBoostDuration();
     mMaxGraphicsPipelineThreads = getMaxPipelineNumber();
@@ -242,7 +249,7 @@ PowerHintSessionImpl::PowerHintSessionImpl(int32_t tgid, int32_t uid, const std:
     mConsecutiveDownCount = 0;
     mTLBHandle = -1;
     mTLBoostSum = 0;
-    if (LaminarController::enabled()) mLaminar = std::make_unique<LaminarController>(threadIds);
+    if (useLaminar) mLaminar = std::make_unique<LaminarController>(threadIds);
     initSupportedFps(mSupportedFps);
     updateTargetWorkDuration(durationNanos);
     setSessionActivity(this, true);

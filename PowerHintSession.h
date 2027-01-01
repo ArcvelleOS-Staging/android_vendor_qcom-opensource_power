@@ -25,12 +25,16 @@ enum LOAD_TYPE {
     LOAD_RESUME
 };
 
-std::shared_ptr<aidl::android::hardware::power::IPowerHintSession> setPowerHintSession(int32_t tgid, int32_t uid, const std::vector<int32_t>& threadIds, int64_t durationNanos);
+std::shared_ptr<aidl::android::hardware::power::IPowerHintSession> setPowerHintSession(
+        int32_t tgid, int32_t uid, const std::vector<int32_t>& threadIds,
+        int64_t durationNanos, bool allowPicard = true);
 int64_t getSessionPreferredRate();
 
 class PowerHintSessionImpl : public aidl::android::hardware::power::BnPowerHintSession{
 public:
-    explicit PowerHintSessionImpl(int32_t tgid, int32_t uid, const std::vector<int32_t>& threadIds, int64_t durationNanos);
+    explicit PowerHintSessionImpl(int32_t tgid, int32_t uid,
+                                  const std::vector<int32_t>& threadIds,
+                                  int64_t durationNanos, bool allowPicard = true);
     ~PowerHintSessionImpl();
     ndk::ScopedAStatus updateTargetWorkDuration(int64_t targetDurationNanos) override;
     ndk::ScopedAStatus reportActualWorkDuration(

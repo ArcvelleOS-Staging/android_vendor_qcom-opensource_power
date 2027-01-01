@@ -239,17 +239,23 @@ extern bool setDeviceSpecificBoost(Boost type, int32_t durationMs) __attribute__
      return ndk::ScopedAStatus::ok();
  }
 
- ndk::ScopedAStatus Power::createHintSession(int32_t tgid, int32_t uid, const std::vector<int32_t>& threadIds, int64_t durationNanos,
-                                             std::shared_ptr<IPowerHintSession>* _aidl_return) {
+ static ndk::ScopedAStatus createSession(
+         int32_t tgid, int32_t uid, const std::vector<int32_t>& threadIds, int64_t durationNanos,
+         bool allowPicard, std::shared_ptr<IPowerHintSession>* _aidl_return) {
      LOG(INFO) << "Power createHintSession";
      if (threadIds.size() == 0) {
          LOG(ERROR) << "Error: threadIds.size() shouldn't be " << threadIds.size();
          *_aidl_return = nullptr;
          return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
      }
-     *_aidl_return = setPowerHintSession(tgid, uid, threadIds, durationNanos);
+     *_aidl_return = setPowerHintSession(tgid, uid, threadIds, durationNanos, allowPicard);
      if (!*_aidl_return) return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
      return ndk::ScopedAStatus::ok();
+ }
+
+ ndk::ScopedAStatus Power::createHintSession(int32_t tgid, int32_t uid, const std::vector<int32_t>& threadIds, int64_t durationNanos,
+                                             std::shared_ptr<IPowerHintSession>* _aidl_return) {
+     return createSession(tgid, uid, threadIds, durationNanos, true, _aidl_return);
  }
 
  ndk::ScopedAStatus Power::createHintSessionWithConfig(
@@ -259,7 +265,9 @@ extern bool setDeviceSpecificBoost(Boost type, int32_t durationMs) __attribute__
      if (tag != SessionTag::OTHER && tag != SessionTag::SURFACEFLINGER && tag != SessionTag::HWUI && tag != SessionTag::GAME) {
         return ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
      }
-     auto status = createHintSession(tgid, uid, threadIds, durationNanos, _aidl_return);
+     // Preserve the game workload probe for games and unclassified clients.
+     const bool allowPicard = tag == SessionTag::GAME || tag == SessionTag::OTHER;
+     auto status = createSession(tgid, uid, threadIds, durationNanos, allowPicard, _aidl_return);
      if (!status.isOk()) return status;
      return (*_aidl_return)->getSessionConfig(config);
  }
